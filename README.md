@@ -30,6 +30,14 @@ gulp.task('test', function() {
 });
 ```
 
+Return the stream so Gulp waits for PhantomJS. A failing assertion or runner
+error fails the task and gives the Gulp CLI a nonzero exit status. Files are
+processed in order and only successful files pass downstream.
+
+To observe the result of each completed run, listen for `gulp-qunit.finished`
+on the stream returned by `qunit()`. The event carries `{ passed: true }` or
+`{ passed: false }`. Let Gulp handle the stream error so CI sees the failure.
+
 With options:
 
 ```js

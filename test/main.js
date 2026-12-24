@@ -33,26 +33,18 @@ describe('gulp-qunit', function() {
         stream.end();
     });
 
-    it('tests should fail', done => {
+    it('reports failed assertions before erroring without forwarding the file', done => {
         const stream = qunit();
-
-        process.stdout.write = str => {
-            //out(str);
-            str = stripAnsi(str);
-
-            if (/10 passed. 1 failed./.test(str)) {
-                assert(true);
-                process.stdout.write = out;
-                done();
-            }
-        };
-
-        stream.write(new Vinyl({
-            path: './test/fixtures/failing.html',
-            contents: Buffer.from('')
-        }));
-
-        stream.end();
+        const events = [];
+        stream.on('gulp-qunit.finished', result => events.push(result));
+        stream.on('data', () => assert.fail('forwarded failed file'));
+        stream.once('error', err => {
+            assert.strictEqual(err.plugin, 'gulp-qunit');
+            assert(/failing.html/.test(err.message));
+            assert.deepStrictEqual(events, [{ passed: false }]);
+            done();
+        });
+        stream.end(new Vinyl({ path: './test/fixtures/failing.html', contents: Buffer.from('') }));
     });
 
     it('tests should not be affected by console.log in test code', done => {
@@ -144,29 +136,17 @@ describe('gulp-qunit', function() {
         stream.end();
     });
 
-    it('tests should time out', function(done) {
-        this.timeout(10000);
-
-        const stream = qunit({ 'timeout': 1 });
-
-        process.stdout.write = str => {
-            //out(str);
-
-            if (/The specified timeout of 1 seconds has expired. Aborting.../.test(str)) {
-                assert(true);
-                process.stdout.write = out;
-                done();
-            }
-        };
-
-        stream.on('error', () => {});
-
-        stream.write(new Vinyl({
-            path: './test/fixtures/async.html',
-            contents: Buffer.from('')
-        }));
-
-        stream.end();
+    it('passes runner timeouts to the stream', done => {
+        const stream = qunit({ timeout: 1 });
+        let output = '';
+        process.stdout.write = str => { output += str; };
+        stream.once('error', err => {
+            process.stdout.write = out;
+            assert.strictEqual(err.plugin, 'gulp-qunit');
+            assert(/timeout of 1 seconds has expired/.test(output));
+            done();
+        });
+        stream.end(new Vinyl({ path: './test/fixtures/async.html', contents: Buffer.from('') }));
     });
 
     it('tests should not run when passing --help to PhantomJS', done => {
@@ -223,29 +203,27 @@ describe('gulp-qunit', function() {
         stream.end();
     });
 
-    it('tests should pass and emit finished event', done => {
+    it('reports success before forwarding the original file', done => {
         const stream = qunit();
-
-        stream.on('gulp-qunit.finished', () => {
-            assert(true, 'phantom finished with errors');
+        const file = new Vinyl({ path: './test/fixtures/passing.html', contents: Buffer.from('') });
+        const events = [];
+        stream.on('gulp-qunit.finished', result => events.push(result));
+        stream.once('error', done);
+        stream.once('data', output => {
+            assert.strictEqual(output, file);
+            assert.deepStrictEqual(events, [{ passed: true }]);
+            done();
         });
-
-        process.stdout.write = str => {
-            //out(str);
-            str = stripAnsi(str);
-
-            if (/10 passed. 0 failed./.test(str)) {
-                assert(true);
-                process.stdout.write = out;
-                done();
-            }
-        };
-
-        stream.write(new Vinyl({
-            path: path.resolve('./test/fixtures/passing.html'),
-            contents: Buffer.from('')
-        }));
-
-        stream.end();
+        stream.end(file);
     });
+
+    it('reports a missing runner executable once', done => {
+        const stream = qunit({ binPath: path.resolve('test/missing-executable') });
+        stream.on('error', err => {
+            assert(/ENOENT/.test(err.message));
+            done();
+        });
+        stream.end(new Vinyl({ path: './test/fixtures/passing.html', contents: Buffer.from('') }));
+    });
+
 });

@@ -20,11 +20,7 @@ gulp.task('qunit:pass', () => gulp.src('./test/fixtures/passing.html')
     .pipe(qunit()));
 
 gulp.task('qunit:fail', () => gulp.src('./test/fixtures/failing.html')
-    .pipe(qunit())
-    .on('error', function (err) {
-        console.log(err.toString());
-        this.emit('end');
-    }));
+    .pipe(qunit()));
 
 gulp.task('watch', () => {
     gulp.watch(paths.scripts, gulp.parallel('lint', 'test'));
