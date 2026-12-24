@@ -5,7 +5,7 @@ describe('Gulp task exit status', function () {
     this.timeout(20000);
 
     function run(task, summary, status) {
-        const result = spawnSync(process.execPath, [require.resolve('gulp/bin/gulp.js'), task], {
+        const result = spawnSync(process.execPath, [require('node:path').resolve(require.resolve('gulp'), '../bin/gulp.js'), task], {
             cwd: __dirname + '/..',
             encoding: 'utf8',
             timeout: 15000

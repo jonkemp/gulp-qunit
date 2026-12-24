@@ -1,6 +1,3 @@
-/* eslint-disable */
-/* global describe, it */
-
 const assert = require('assert');
 const stripAnsi = require('strip-ansi');
 const Vinyl = require('vinyl');
@@ -15,8 +12,8 @@ describe('gulp-qunit', function() {
         process.stdout.write = out;
     });
 
-    function checkOutput(done, filename, options, expected, forbidden) {
-        const stream = qunit(options);
+    function checkOutput(done, filename, options, expected) {
+        const stream = qunit(options || {});
         let output = '';
 
         process.stdout.write = str => { output += stripAnsi(str); };
@@ -27,9 +24,6 @@ describe('gulp-qunit', function() {
         stream.once('end', () => {
             process.stdout.write = out;
             assert(expected.test(output), output);
-            if (forbidden) {
-                assert(!forbidden.test(output), output);
-            }
             done();
         });
         stream.resume();
@@ -61,15 +55,11 @@ describe('gulp-qunit', function() {
         checkOutput(done, './test/fixtures/console-log.html', null, summary);
     });
 
-    it('passes a PhantomJS option', done => {
-        checkOutput(done, passing, { 'phantomjs-options': ['--ssl-protocol=any'] }, summary);
-    });
-
-    it('passes multiple PhantomJS options', done => {
-        checkOutput(done, passing, {
-            'phantomjs-options': ['--ignore-ssl-errors=true', '--web-security=false']
-        }, summary);
-    });
+    for (const key of ['phantomjs-options', 'runner', 'binPath']) {
+        it('rejects obsolete ' + key + ' options', () => {
+            assert.throws(() => qunit({ [key]: 'unused' }), /Unsupported PhantomJS option/);
+        });
+    }
 
     it('sets a custom viewport', done => {
         checkOutput(done, './test/fixtures/custom-viewport.html', {
@@ -79,19 +69,12 @@ describe('gulp-qunit', function() {
 
     it('passes runner timeouts to the stream', done => {
         const stream = qunit({ timeout: 1 });
-        let output = '';
-        process.stdout.write = str => { output += str; };
         stream.once('error', err => {
-            process.stdout.write = out;
             assert.strictEqual(err.plugin, 'gulp-qunit');
-            assert(/timeout of 1 seconds has expired/.test(output));
+            assert(/timeout/i.test(err.message), err.message);
             done();
         });
         stream.end(new Vinyl({ path: './test/fixtures/async.html', contents: Buffer.from('') }));
-    });
-
-    it('shows PhantomJS help without running tests', done => {
-        checkOutput(done, passing, { 'phantomjs-options': ['--help'] }, /--help.*Shows this message and quits/, summary);
     });
 
     it('accepts absolute source paths', done => {
@@ -112,13 +95,12 @@ describe('gulp-qunit', function() {
         stream.end(file);
     });
 
-    it('reports a missing runner executable once', done => {
-        const stream = qunit({ binPath: path.resolve('test/missing-executable') });
-        stream.on('error', err => {
-            assert(/ENOENT/.test(err.message));
+    it('fails when the test page is missing', done => {
+        const stream = qunit();
+        stream.once('error', err => {
+            assert(err.message.includes('missing.html'));
             done();
         });
-        stream.end(new Vinyl({ path: './test/fixtures/passing.html', contents: Buffer.from('') }));
+        stream.end(new Vinyl({ path: './test/fixtures/missing.html', contents: Buffer.from('') }));
     });
-
 });

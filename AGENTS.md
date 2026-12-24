@@ -1,30 +1,27 @@
-# gulp-qunit
+# gulp-qunit (v4 development line)
 
-Single-file Gulp plugin: `index.js` is both `main` and the only file published (`package.json` `files`). It spawns one PhantomJS process per Vinyl file using `qunit-phantomjs-runner` and parses JSON lines from stdout; `gulpfile.js` holds lint/test/demo tasks.
+Single-file Gulp plugin: `index.js` is both `main` and the only published file. It runs local QUnit HTML pages in headless Chromium via Playwright, launching a fresh browser per Vinyl file and processing files sequentially. `4.0.0-dev.0` is an unpublished prototype; npm's 3.x release still uses PhantomJS.
 
-## Tests and environment quirks
+## Setup and commands
 
-- Full suite: `QT_QPA_PLATFORM=phantom OPENSSL_CONF=/dev/null npm test`
-  - `QT_QPA_PLATFORM=phantom`: this desktop exports `QT_QPA_PLATFORM=wayland;xcb`, but PhantomJS 2.1.1's Qt build only ships the `phantom` platform plugin. Without overriding it, every browser test crashes with `could not find or load the Qt platform plugin "wayland;xcb"`.
-  - `OPENSSL_CONF=/dev/null`: needed for PhantomJS 2.1.1 on OpenSSL 3 hosts; CI sets it in `.github/workflows/main.yml`.
-- Focused test: `QT_QPA_PLATFORM=phantom OPENSSL_CONF=/dev/null npx mocha test/main.js --grep "<name>"` (`npm test` is plain `mocha` with no `.mocharc`, loading `test/*.js`).
-- `test/main.js` passes `Vinyl` objects straight into `qunit()` and asserts on intercepted `process.stdout.write`; `test/exit-code.js` spawns the gulp CLI to check task exit codes. Fixtures in `test/fixtures/` are real HTML pages run by PhantomJS; tests have 10–20s Mocha timeouts.
-- `npx gulp qunit:pass` / `npx gulp qunit:fail` run one fixture each; `qunit:fail` intentionally exits 1.
-- Coverage: `QT_QPA_PLATFORM=phantom OPENSSL_CONF=/dev/null npm run coverage` (`nyc npm test && nyc report`); `npm run coveralls` produces lcov.
-
-## Lint
-
-- `npm run lint` = `gulp lint` = `eslint({fix: true})` over `./*.js` excluding `gulpfile.js` (so only `index.js`): **auto-writes fixes to disk**. Warnings (complexity/max-statements in `index.js`) don't fail; errors do.
-- `.eslintrc.json`: 4-space indent, single quotes, semicolons, blank line after `const`/`let`/`var` declarations. `test/*.js` and `gulpfile.js` opt out via `/* eslint-disable */`, so lint does not check tests.
+- Requires Node.js `>=22.18.0`. Install with `npm ci --ignore-scripts`, then `npx playwright install chromium --only-shell` (add `--with-deps` on bare Linux CI runners). Missing Chromium causes every browser test to fail.
+- Unlike v3/PhantomJS, no `QT_QPA_PLATFORM` or `OPENSSL_CONF` overrides are needed.
+- `npm test` = `mocha` (no `.mocharc`; loads `test/*.js`, 14 tests). Focused test: `npx mocha test/main.js --grep "<name>"`.
+- `test/main.js` feeds `Vinyl` objects into `qunit()` and asserts on intercepted `process.stdout.write`; `test/browser.js` checks the `viewport` option; `test/exit-code.js` spawns the gulp CLI for exit codes. Fixtures are real HTML pages in `test/fixtures/`; `missing.html` is intentionally absent.
+- `npm run lint` = `eslint index.js gulpfile.js test/*.js` using flat `eslint.config.cjs` (4-space indent, 2-space JSON/YAML). No `--fix`; lint covers tests too.
+- Coverage: `npm run coverage` (`c8 npm test`) and `npm run coveralls` (`c8 --reporter=lcov npm test`).
+- `npx gulp qunit:pass` / `npx gulp qunit:fail` are the only gulp tasks; `qunit:fail` intentionally exits 1. There is no `gulp lint` or `gulp test` task.
 
 ## Behavior to preserve
 
-- `through2.obj` transform processes files sequentially: failing files emit `PluginError('gulp-qunit', ...)` and are not forwarded; passing files pass downstream unchanged. `gulp-qunit.finished` emits `{ passed: boolean }` before `error`/`data`.
-- Arg order in `index.js`: `[...phantomjs-options] <runner> <file:///abs/path | relative path> [timeout] [JSON(page)]`; `options.page` without `options.timeout` inserts a default `5` before the page JSON. Absolute paths become `file:///` URLs with `/` separators.
-- `proc.once('error')` and `proc.once('close')` deliberately guard against double callbacks when a failed spawn emits both events.
-- Gulp tasks must return the `qunit()` stream; `test/exit-code.js` asserts CLI exit status 0/1 for `qunit:pass`/`qunit:fail`.
+- `qunit(options)` throws `PluginError('gulp-qunit', 'Unsupported PhantomJS option: <name>')` immediately for `phantomjs-options`, `binPath`, and `runner`; tests assert this.
+- `timeout` defaults to `5`, must be a positive finite number (strings rejected), and applies separately to `page.goto` and `waitForFunction` (worst case ~2x).
+- `viewport` is the new window-size option; legacy `page.viewportSize` is accepted as an alias. Other `page` properties are ignored.
+- `addInitScript` hooks `QUnit.log`/`QUnit.done` on `DOMContentLoaded` into `window.__gulpQUnitReport`, so pages must load QUnit 2 by `DOMContentLoaded`. Files are opened from disk with `pathToFileURL`, so generated HTML must be written before starting the Gulp task.
+- Failures include navigation errors, missing `window.QUnit`, `"No assertions ran"` (`total === 0`), and failed assertions. Summary logs `"assertions"` (v3 logged `"tests"`); browser `console` events are forwarded to stdout.
+- Object-mode `Transform`: `file.isNull()` passes through, `file.isStream()` errors, `gulp-qunit.finished` emits `{ passed: boolean }` before `error`/`data`, failed files are not forwarded, and passing files pass downstream unchanged. Gulp tasks must return the stream so `test/exit-code.js` sees exit status 0/1.
 
 ## Project conventions
 
-- CI (`.github/workflows/main.yml`, pushes/PRs to `master`): `npm install`, `npm run lint`, `OPENSSL_CONF=/dev/null npm test`, `OPENSSL_CONF=/dev/null npm run coveralls`, Coveralls action (Node 12/14/16).
+- CI (`.github/workflows/main.yml`, pushes/PRs to `master`): Node `22.18.0`, `22.x`, `24.x`, `26.x`; pinned action SHAs; `npm ci --ignore-scripts`, browser install, lint, test, with Coveralls only on `24.x`.
 - `CONTRIBUTING.md` specifies commit message formats (`Add ...`, `Update ...`, `Fixed #<n> ...`, `[ci-skip]`) and asks for confirmation before significant PRs.

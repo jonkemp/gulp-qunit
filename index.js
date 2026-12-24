@@ -1,123 +1,63 @@
-const path = require('path');
-const childProcess = require('child_process');
+const { Transform } = require('node:stream');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
 const PluginError = require('plugin-error');
-const log = require('fancy-log');
-const chalk = require('chalk');
-const through = require('through2');
-const phantomjs = require('phantomjs-prebuilt');
 
-module.exports = params => {
-    const options = params || {};
-    const binPath = options.binPath || phantomjs.path;
-
-    return through.obj(function (file, enc, cb) {
-        const absolutePath = path.resolve(file.path);
-        const isAbsolutePath = absolutePath.indexOf(file.path) >= 0;
-        let childArgs = [];
-        const runner = options.runner || require.resolve('qunit-phantomjs-runner');
-        let proc;
-        let runnerError;
-
-        if (options['phantomjs-options'] && options['phantomjs-options'].length) {
-            if (Array.isArray(options['phantomjs-options'])) {
-                childArgs = childArgs.concat(options['phantomjs-options']);
-            } else {
-                childArgs.push(options['phantomjs-options']);
-            }
-        }
-
-        childArgs.push(
-            runner,
-            (isAbsolutePath ? `file:///${absolutePath.replace(/\\/g, '/')}` : file.path)
-        );
-
-        if (options.timeout) {
-            childArgs.push(options.timeout);
-        }
-
-        if (options.page) {
-            // Push default timeout value unless specified otherwise
-            if (!options.timeout) {
-                childArgs.push(5);
-            }
-
-            childArgs.push(JSON.stringify(options.page));
-        }
-
-        if (file.isNull()) {
-            cb(null, file);
-            return;
-        }
-
-        if (file.isStream()) {
-            cb(new PluginError('gulp-qunit', 'Streaming not supported'));
-            return;
-        }
-
-        log(`Testing ${chalk.blue(file.relative)}`);
-
-        try {
-            proc = childProcess.spawn(binPath, childArgs);
-        } catch (e) {
-            cb(new PluginError('gulp-qunit', e));
-            return;
-        }
-
-        proc.stdout.on('data', data => {
-            let out;
-            let test;
-            let message;
-            const line = data.toString().trim();
-
-            try {
-                out = JSON.parse(line);
-            } catch (err) {
-                log(line);
-                return;
-            }
-
-            if (out.exceptions) {
-                for (test in out.exceptions) {
-                    log(`\n${chalk.red('Test failed')}: ${chalk.red(test)}: \n${out.exceptions[test].join('\n  ')}`);
-                }
-            }
-
-            if (out.result) {
-                message = `Took ${out.result.runtime} ms to run ${out.result.total} tests. ${out.result.passed} passed, ${out.result.failed} failed.`;
-
-                log(out.result.failed > 0 ? chalk.red(message) : chalk.green(message));
-            }
+async function run(file, options) {
+    const timeout = options.timeout ?? 5;
+    if (!Number.isFinite(timeout) || timeout <= 0) {
+        throw new Error('timeout must be a positive number of seconds');
+    }
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage({
+            viewport: options.viewport || options.page?.viewportSize
         });
-
-        proc.stderr.on('data', data => {
-            const stderr = data.toString().trim();
-
-            log(stderr);
-            runnerError = runnerError || new PluginError('gulp-qunit', stderr);
+        page.on('console', message => console.log(message.text()));
+        // Register before QUnit starts running tests on window.load.
+        await page.addInitScript(() => {
+            document.addEventListener('DOMContentLoaded', () => {
+                if (!window.QUnit) return;
+                window.QUnit.log(result => {
+                    if (!result.result) {
+                        console.error(result.name, result.message, result.source);
+                    }
+                });
+                window.QUnit.done(({ total, passed, failed, runtime }) => {
+                    window.__gulpQUnitReport = { total, passed, failed, runtime };
+                });
+            }, { once: true });
         });
+        await page.goto(pathToFileURL(file.path).href, { timeout: timeout * 1000 });
+        if (!await page.evaluate(() => Boolean(window.QUnit))) {
+            throw new Error('QUnit was not loaded');
+        }
+        const report = await page.waitForFunction(() => window.__gulpQUnitReport, null,
+            { timeout: timeout * 1000 });
+        const { total, passed, failed, runtime } = await report.jsonValue();
+        console.log(`Took ${runtime} ms to run ${total} assertions. ${passed} passed, ${failed} failed.`);
+        if (!total || failed) throw new Error(total ? 'QUnit failed' : 'No assertions ran');
+    } finally {
+        await browser.close();
+    }
+}
 
-        // A failed spawn emits both error and close. Complete the transform only once.
-        proc.once('error', err => {
-            runnerError = new PluginError('gulp-qunit', err);
-        });
-
-        proc.once('close', (code, signal) => {
-            if (!runnerError && code !== 0) {
-                const reason = code === 1 ? 'QUnit failed' :
-                    `PhantomJS exited with ${signal || code}`;
-
-                runnerError = new PluginError('gulp-qunit', `${reason} in ${file.relative}`);
-            }
-
-            this.emit('gulp-qunit.finished', { passed: !runnerError });
-
-            if (runnerError) {
-                cb(runnerError);
-                return;
-            }
-
-            log(`gulp-qunit: ${chalk.green('✔ ')}QUnit assertions all passed in ${chalk.blue(file.relative)}`);
-            cb(null, file);
-        });
+module.exports = (options = {}) => {
+    for (const name of ['phantomjs-options', 'binPath', 'runner']) {
+        if (name in options) throw new PluginError('gulp-qunit', `Unsupported PhantomJS option: ${name}`);
+    }
+    return new Transform({
+        objectMode: true,
+        transform(file, encoding, callback) {
+            if (file.isNull()) return callback(null, file);
+            if (file.isStream()) return callback(new PluginError('gulp-qunit', 'Streaming not supported'));
+            run(file, options).then(() => {
+                this.emit('gulp-qunit.finished', { passed: true });
+                callback(null, file);
+            }, err => {
+                this.emit('gulp-qunit.finished', { passed: false });
+                callback(new PluginError('gulp-qunit', `${file.relative}: ${err.message}`));
+            });
+        }
     });
 };

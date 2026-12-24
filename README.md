@@ -1,129 +1,50 @@
-# [gulp](https://github.com/gulpjs/gulp)-qunit ![Build Status](https://github.com/jonkemp/gulp-qunit/actions/workflows/main.yml/badge.svg?branch=master) [![Coverage Status](https://coveralls.io/repos/jonkemp/gulp-qunit/badge.svg?branch=master&service=github)](https://coveralls.io/github/jonkemp/gulp-qunit?branch=master)
+# gulp-qunit 4 development preview
 
-[![NPM](https://nodei.co/npm/gulp-qunit.png?downloads=true)](https://nodei.co/npm/gulp-qunit/)
+Run local QUnit HTML pages in headless Chromium through Playwright. This branch is an unpublished prototype. The npm release of gulp-qunit 3 still uses PhantomJS.
 
-> Run QUnit unit tests in a headless PhantomJS instance.
+## Try the local package
 
-Run QUnit unit tests in a PhantomJS-powered headless test runner, providing basic console output for QUnit tests. Uses the [phantomjs](https://github.com/Medium/phantomjs) node module and the [PhantomJS Runner QUnit Plugin](https://github.com/jonkemp/qunit-phantomjs-runner).
+Use Node.js 22.18.0 or later. Run these commands in the checkout.
 
-Inspired by the grunt plugin [grunt-contrib-qunit](https://github.com/gruntjs/grunt-contrib-qunit).
-
-![](screenshot.png)
-
-## Install
-
-Install with [npm](https://npmjs.org/package/gulp-qunit)
-
-```bash
-$ npm install --save-dev gulp-qunit
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium --only-shell
+npm run lint
+npm test
+npm pack
 ```
+
+In a separate Gulp project, install the generated package and the matching Chromium binary.
+
+```sh
+npm install --save-dev /path/to/gulp-qunit-4.0.0-rc.1.tgz
+npx playwright install chromium --only-shell
+```
+
+On Linux CI, add `--with-deps` to the browser installation command if the runner lacks system libraries.
 
 ## Usage
 
 ```js
-var gulp = require('gulp'),
-    qunit = require('gulp-qunit');
+const gulp = require('gulp');
+const qunit = require('gulp-qunit');
 
-gulp.task('test', function() {
-    return gulp.src('./qunit/test-runner.html')
-        .pipe(qunit());
-});
+exports.test = () => gulp.src('test/pages/*.html')
+    .pipe(qunit({ timeout: 10, viewport: { width: 1280, height: 800 } }));
 ```
 
-Return the stream so Gulp waits for PhantomJS. A failing assertion or runner
-error fails the task and gives the Gulp CLI a nonzero exit status. Files are
-processed in order and only successful files pass downstream.
+Use trusted local test pages that load QUnit 2 by DOMContentLoaded. The plugin opens each file from disk, so write generated HTML before starting the task. It launches a fresh browser per file and processes files in order. Only successful files pass downstream.
 
-To observe the result of each completed run, listen for `gulp-qunit.finished`
-on the stream returned by `qunit()`. The event carries `{ passed: true }` or
-`{ passed: false }`. Let Gulp handle the stream error so CI sees the failure.
+Return the stream to Gulp. Failed assertions, empty suites, timeouts and browser errors fail the task. The plugin emits `gulp-qunit.finished` with a boolean `passed` field for each attempted page. Let Gulp handle stream errors so CI sees failures.
 
-With options:
+## Migrating from version 3
 
-```js
-var gulp = require('gulp'),
-    qunit = require('gulp-qunit');
-
-gulp.task('test', function() {
-    return gulp.src('./qunit/test-runner.html')
-        .pipe(qunit({'phantomjs-options': ['--ssl-protocol=any']}));
-});
-```
-
-With page options:
-
-```js
-var gulp = require('gulp'),
-    qunit = require('gulp-qunit');
-
-gulp.task('test', function() {
-    return gulp.src('./qunit/test-runner.html')
-        .pipe(qunit({'page': {
-            viewportSize: { width: 1280, height: 800 }
-        }}));
-});
-```
-
-You no longer need this plugin to run QUnit tests in your gulp tasks. Now you can do this with [node-qunit-phantomjs](https://github.com/jonkemp/node-qunit-phantomjs), a stand alone module. It can also be used via command line, and it has an option for more verbose test reporting.
-```js
-var gulp = require('gulp'),
-    qunit = require('node-qunit-phantomjs');
-
-gulp.task('test', function() {
-    qunit('./qunit/test-runner.html');
-});
-```
-
-With phantomjs2:
-
-```js
-var gulp = require('gulp'),
-    qunit = require('gulp-qunit');
-
-gulp.task('test', function() {
-    return gulp.src('./qunit/test-runner.html')
-        .pipe(qunit({'binPath': require('phantomjs2').path}));
-});
-```
-
-## API
-
-### qunit(options)
-
-#### options.timeout
-
-Type: `Number`  
-Default: `5`
-
-Pass a number or string value to override the default timeout of 5 seconds.
-
-#### options.phantomjs-options
-
-Type: `Array`  
-Default: `None`
-
-These options are passed on to PhantomJS. See the [PhantomJS documentation](http://phantomjs.org/api/command-line.html) for more information.
-
-#### options.page
-
-Type: `Object`  
-Default: `None`
-
-These options are passed on to PhantomJS. See the [PhantomJS documentation](http://phantomjs.org/page-automation.html) for more information.
-
-#### options.binPath
-
-Type: `String`
-Default: require("phantomjs").path
-
-The option is used to execute phantomjs binary path
-
-#### options.runner
-
-Type: `String`
-Default: require.resolve('qunit-phantomjs-runner')
-
-This option is used to configure the test runner used to control phantomjs
+- Install Chromium explicitly. Remove PhantomJS-specific `binPath`, `runner` and `phantomjs-options` settings. They cause an error in this prototype.
+- Use `viewport` for the browser window size. The previous `page.viewportSize` setting is also accepted; other `page` settings are ignored.
+- The `timeout` option defaults to five seconds and must be a positive number (string values accepted in v3 now throw). It applies separately to page navigation and waiting for QUnit results, so worst case is about twice the configured value.
+- Pages must load QUnit 2 by `DOMContentLoaded`. Missing `window.QUnit` and empty suites (zero assertions) now fail the task, as do failed assertions and browser errors.
+- Summary output now says `assertions` instead of `tests`, and browser `console` messages are forwarded to stdout.
+- This prototype targets local HTML fixtures. Validate custom runners, dynamic page loading and older QUnit versions before migrating.
 
 ## License
 
