@@ -1,6 +1,6 @@
 {
   "name": "gulp-qunit",
-  "version": "4.0.0-dev.0",
+  "version": "4.0.0-rc.1",
   "description": "Run QUnit test pages in headless Chromium from Gulp.",
   "main": "index.js",
   "license": "MIT",

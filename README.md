@@ -17,7 +17,7 @@ npm pack
 In a separate Gulp project, install the generated package and the matching Chromium binary.
 
 ```sh
-npm install --save-dev /path/to/gulp-qunit-4.0.0-dev.0.tgz
+npm install --save-dev /path/to/gulp-qunit-4.0.0-rc.1.tgz
 npx playwright install chromium --only-shell
 ```
 
