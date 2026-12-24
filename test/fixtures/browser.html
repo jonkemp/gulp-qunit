@@ -1,0 +1,9 @@
+<!doctype html>
+<title>Browser check</title>
+<script src="../../node_modules/qunit/qunit/qunit.js"></script>
+<script>
+QUnit.test('modern browser', function (assert) {
+    assert.ok(typeof window.fetch === 'function', 'Fetch API available');
+    assert.strictEqual(window.innerWidth, 912, 'configured viewport');
+});
+</script>

@@ -1,7 +1,7 @@
 {
   "name": "gulp-qunit",
-  "version": "3.0.2",
-  "description": "Run QUnit unit tests in a headless PhantomJS instance.",
+  "version": "4.0.0-dev.0",
+  "description": "Run QUnit test pages in headless Chromium from Gulp.",
   "main": "index.js",
   "license": "MIT",
   "files": [
@@ -10,38 +10,44 @@
   "repository": "jonkemp/gulp-qunit",
   "author": "Jonathan Kemp <kempdogg@gmail.com> (http://jonkemp.com/)",
   "engines": {
-    "node": ">=6"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "test": "mocha",
-    "lint": "gulp lint",
-    "coverage": "nyc npm test && nyc report",
-    "coveralls": "nyc npm test && nyc report --reporter=lcov"
+    "lint": "eslint index.js gulpfile.js test/*.js",
+    "coverage": "c8 npm test",
+    "coveralls": "c8 --reporter=lcov npm test"
   },
   "keywords": [
     "gulpplugin",
     "test",
     "testing",
-    "qunit"
+    "qunit",
+    "playwright"
   ],
   "dependencies": {
-    "chalk": "^4.1.2",
-    "fancy-log": "^2.0.0",
-    "phantomjs-prebuilt": "^2.1.16",
-    "plugin-error": "^1.0.1",
-    "qunit-phantomjs-runner": "^2.4.2",
-    "through2": "^4.0.2"
+    "playwright": "^1.66.1",
+    "plugin-error": "^2.0.1"
   },
   "devDependencies": {
-    "babel-eslint": "^10.1.0",
-    "coveralls": "^3.1.1",
-    "gulp": "^4.0.2",
-    "gulp-eslint": "^6.0.0",
-    "gulp-mocha": "^8.0.0",
-    "mocha": "^9.2.2",
-    "nyc": "^15.1.0",
-    "qunit": "^2.18.0",
-    "strip-ansi": "^6.0.0",
-    "vinyl": "^2.2.1"
+    "@eslint/js": "^10.0.0",
+    "c8": "^12.0.0",
+    "eslint": "^10.0.0",
+    "globals": "^17.0.0",
+    "gulp": "^5.0.1",
+    "mocha": "^12.0.3",
+    "qunit": "^2.24.0",
+    "strip-ansi": "^6.0.1",
+    "vinyl": "^3.0.1"
+  },
+  "overrides": {
+    "mocha": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.10"
+    },
+    "test-exclude": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.10"
+    }
   }
 }

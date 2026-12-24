@@ -8,6 +8,9 @@ on:
     branches:
     - master
 
+permissions:
+  contents: read
+
 jobs:
   test:
 
@@ -16,21 +19,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [12.x, 14.x, 16.x]
+        node-version: ["22.18.0", 22.x, 24.x, 26.x]
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v2
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ matrix.node-version }}
-    - run: npm install
+        package-manager-cache: false
+    - run: npm ci --ignore-scripts
+    - run: npx playwright install --with-deps chromium --only-shell
     - run: npm run lint
-    # PhantomJS 2.1.1 cannot parse the system OpenSSL 3 provider configuration.
-    - run: OPENSSL_CONF=/dev/null npm test
-    - run: OPENSSL_CONF=/dev/null npm run coveralls
-    
+    - run: npm test
+    - run: npm run coveralls
+      if: matrix.node-version == '24.x'
+
     - name: Coveralls
-      uses: coverallsapp/github-action@master
+      if: matrix.node-version == '24.x'
+      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
