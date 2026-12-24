@@ -1,6 +1,8 @@
-# gulp-qunit 4 development preview
+# gulp-qunit 4 release candidate
 
-Run local QUnit HTML pages in headless Chromium through Playwright. This branch is an unpublished prototype. The npm release of gulp-qunit 3 still uses PhantomJS.
+Run local QUnit HTML pages in headless Chromium through Playwright. Version 4 is published on npm under the `rc` dist-tag (`4.0.0-rc.1`); `latest` still points to 3.0.2, which uses PhantomJS.
+
+Try the published release candidate with `npm install --save-dev gulp-qunit@rc` and `npx playwright install chromium --only-shell`.
 
 ## Try the local package
 
@@ -39,12 +41,12 @@ Return the stream to Gulp. Failed assertions, empty suites, timeouts and browser
 
 ## Migrating from version 3
 
-- Install Chromium explicitly. Remove PhantomJS-specific `binPath`, `runner` and `phantomjs-options` settings. They cause an error in this prototype.
+- Install Chromium explicitly. Remove PhantomJS-specific `binPath`, `runner` and `phantomjs-options` settings; they now throw an error.
 - Use `viewport` for the browser window size. The previous `page.viewportSize` setting is also accepted; other `page` settings are ignored.
 - The `timeout` option defaults to five seconds and must be a positive number (string values accepted in v3 now throw). It applies separately to page navigation and waiting for QUnit results, so worst case is about twice the configured value.
 - Pages must load QUnit 2 by `DOMContentLoaded`. Missing `window.QUnit` and empty suites (zero assertions) now fail the task, as do failed assertions and browser errors.
 - Summary output now says `assertions` instead of `tests`, and browser `console` messages are forwarded to stdout.
-- This prototype targets local HTML fixtures. Validate custom runners, dynamic page loading and older QUnit versions before migrating.
+- This release targets local HTML fixtures. Validate custom runners, dynamic page loading and older QUnit versions before migrating.
 
 ## License
 
