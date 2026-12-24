@@ -1,6 +1,6 @@
 # gulp-qunit (v4 development line)
 
-Single-file Gulp plugin: `index.js` is both `main` and the only published file. It runs local QUnit HTML pages in headless Chromium via Playwright, launching a fresh browser per Vinyl file and processing files sequentially. `4.0.0-dev.0` is an unpublished prototype; npm's 3.x release still uses PhantomJS.
+Single-file Gulp plugin: `index.js` is both `main` and the only published file. It runs local QUnit HTML pages in headless Chromium via Playwright, launching a fresh browser per Vinyl file and processing files sequentially. `4.0.0-rc.1` is published under the `rc` dist-tag; `latest` remains 3.x (PhantomJS).
 
 ## Setup and commands
 
