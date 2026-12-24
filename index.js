@@ -5,12 +5,10 @@ const log = require('fancy-log');
 const chalk = require('chalk');
 const through = require('through2');
 const phantomjs = require('phantomjs-prebuilt');
-let binPath = phantomjs.path;
 
 module.exports = params => {
     const options = params || {};
-
-    binPath = options.binPath || binPath;
+    const binPath = options.binPath || phantomjs.path;
 
     return through.obj(function (file, enc, cb) {
         const absolutePath = path.resolve(file.path);
@@ -18,7 +16,7 @@ module.exports = params => {
         let childArgs = [];
         const runner = options.runner || require.resolve('qunit-phantomjs-runner');
         let proc;
-        let passed = true;
+        let runnerError;
 
         if (options['phantomjs-options'] && options['phantomjs-options'].length) {
             if (Array.isArray(options['phantomjs-options'])) {
@@ -60,57 +58,66 @@ module.exports = params => {
 
         try {
             proc = childProcess.spawn(binPath, childArgs);
-
-            proc.stdout.on('data', data => {
-                let out;
-                let test;
-                let message;
-                const line = data.toString().trim();
-
-                try {
-                    out = JSON.parse(line);
-                } catch (err) {
-                    log(line);
-                    return;
-                }
-
-                if (out.exceptions) {
-                    for (test in out.exceptions) {
-                        log(`\n${chalk.red('Test failed')}: ${chalk.red(test)}: \n${out.exceptions[test].join('\n  ')}`);
-                    }
-                }
-
-                if (out.result) {
-                    message = `Took ${out.result.runtime} ms to run ${out.result.total} tests. ${out.result.passed} passed, ${out.result.failed} failed.`;
-
-                    log(out.result.failed > 0 ? chalk.red(message) : chalk.green(message));
-                }
-            });
-
-            proc.stderr.on('data', function (data) {
-                const stderr = data.toString().trim();
-
-                log(stderr);
-                this.emit('error', new PluginError('gulp-qunit', stderr));
-                passed = false;
-            });
-
-            proc.on('close', function (code) {
-                if (code === 1) {
-                    log(`gulp-qunit: ${chalk.red('✖ ')}QUnit assertions failed in ${chalk.blue(file.relative)}`);
-                    passed = false;
-                } else {
-                    log(`gulp-qunit: ${chalk.green('✔ ')}QUnit assertions all passed in ${chalk.blue(file.relative)}`);
-                }
-
-                this.emit('gulp-qunit.finished', { 'passed': passed });
-            });
         } catch (e) {
-            this.emit('error', new PluginError('gulp-qunit', e));
+            cb(new PluginError('gulp-qunit', e));
+            return;
         }
 
-        this.push(file);
+        proc.stdout.on('data', data => {
+            let out;
+            let test;
+            let message;
+            const line = data.toString().trim();
 
-        cb();
+            try {
+                out = JSON.parse(line);
+            } catch (err) {
+                log(line);
+                return;
+            }
+
+            if (out.exceptions) {
+                for (test in out.exceptions) {
+                    log(`\n${chalk.red('Test failed')}: ${chalk.red(test)}: \n${out.exceptions[test].join('\n  ')}`);
+                }
+            }
+
+            if (out.result) {
+                message = `Took ${out.result.runtime} ms to run ${out.result.total} tests. ${out.result.passed} passed, ${out.result.failed} failed.`;
+
+                log(out.result.failed > 0 ? chalk.red(message) : chalk.green(message));
+            }
+        });
+
+        proc.stderr.on('data', data => {
+            const stderr = data.toString().trim();
+
+            log(stderr);
+            runnerError = runnerError || new PluginError('gulp-qunit', stderr);
+        });
+
+        // A failed spawn emits both error and close. Complete the transform only once.
+        proc.once('error', err => {
+            runnerError = new PluginError('gulp-qunit', err);
+        });
+
+        proc.once('close', (code, signal) => {
+            if (!runnerError && code !== 0) {
+                const reason = code === 1 ? 'QUnit failed' :
+                    `PhantomJS exited with ${signal || code}`;
+
+                runnerError = new PluginError('gulp-qunit', `${reason} in ${file.relative}`);
+            }
+
+            this.emit('gulp-qunit.finished', { passed: !runnerError });
+
+            if (runnerError) {
+                cb(runnerError);
+                return;
+            }
+
+            log(`gulp-qunit: ${chalk.green('✔ ')}QUnit assertions all passed in ${chalk.blue(file.relative)}`);
+            cb(null, file);
+        });
     });
 };
