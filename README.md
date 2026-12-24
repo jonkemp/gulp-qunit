@@ -40,8 +40,10 @@ Return the stream to Gulp. Failed assertions, empty suites, timeouts and browser
 ## Migrating from version 3
 
 - Install Chromium explicitly. Remove PhantomJS-specific `binPath`, `runner` and `phantomjs-options` settings. They cause an error in this prototype.
-- Use `viewport` for the browser window size. The previous `page.viewportSize` setting is also accepted. Other PhantomJS page settings are unsupported.
-- The `timeout` option defaults to five seconds. It applies separately to page navigation and waiting for QUnit results.
+- Use `viewport` for the browser window size. The previous `page.viewportSize` setting is also accepted; other `page` settings are ignored.
+- The `timeout` option defaults to five seconds and must be a positive number (string values accepted in v3 now throw). It applies separately to page navigation and waiting for QUnit results, so worst case is about twice the configured value.
+- Pages must load QUnit 2 by `DOMContentLoaded`. Missing `window.QUnit` and empty suites (zero assertions) now fail the task, as do failed assertions and browser errors.
+- Summary output now says `assertions` instead of `tests`, and browser `console` messages are forwarded to stdout.
 - This prototype targets local HTML fixtures. Validate custom runners, dynamic page loading and older QUnit versions before migrating.
 
 ## License
