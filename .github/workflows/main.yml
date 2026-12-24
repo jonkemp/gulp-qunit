@@ -26,8 +26,9 @@ jobs:
         node-version: ${{ matrix.node-version }}
     - run: npm install
     - run: npm run lint
-    - run: npm test
-    - run: npm run coveralls
+    # PhantomJS 2.1.1 cannot parse the system OpenSSL 3 provider configuration.
+    - run: OPENSSL_CONF=/dev/null npm test
+    - run: OPENSSL_CONF=/dev/null npm run coveralls
     
     - name: Coveralls
       uses: coverallsapp/github-action@master

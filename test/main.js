@@ -6,14 +6,22 @@ const stripAnsi = require('strip-ansi');
 const Vinyl = require('vinyl');
 const path = require('path');
 const qunit = require('../index');
-const out = process.stdout.write.bind(process.stdout);
+const out = process.stdout.write;
 
 describe('gulp-qunit', function() {
     this.timeout(10000);
 
+    afterEach(() => {
+        process.stdout.write = out;
+    });
+
     it('tests should pass', done => {
         const stream = qunit();
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
             str = stripAnsi(str);
@@ -50,6 +58,10 @@ describe('gulp-qunit', function() {
     it('tests should not be affected by console.log in test code', done => {
         const stream = qunit();
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
             str = stripAnsi(str);
@@ -72,6 +84,10 @@ describe('gulp-qunit', function() {
     it('tests should pass with options', done => {
         const stream = qunit({'phantomjs-options': ['--ssl-protocol=any']});
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
             str = stripAnsi(str);
@@ -94,6 +110,10 @@ describe('gulp-qunit', function() {
     it('tests should pass with more than one options', done => {
         const stream = qunit({'phantomjs-options': ['--ignore-ssl-errors=true', '--web-security=false']});
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             str = stripAnsi(str);
 
@@ -117,6 +137,10 @@ describe('gulp-qunit', function() {
                 viewportSize: { width: 1280, height: 800 }
             }});
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
             str = stripAnsi(str);
@@ -152,6 +176,10 @@ describe('gulp-qunit', function() {
     it('tests should not run when passing --help to PhantomJS', done => {
         const stream = qunit({'phantomjs-options': ['--help']});
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
 
@@ -184,6 +212,10 @@ describe('gulp-qunit', function() {
     it('tests should pass with absolute source paths', done => {
         const stream = qunit();
 
+        stream.once('error', err => {
+            process.stdout.write = out;
+            done(err);
+        });
         process.stdout.write = str => {
             //out(str);
             str = stripAnsi(str);
