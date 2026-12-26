@@ -1,12 +1,12 @@
 # gulp-qunit (v4 development line)
 
-Single-file Gulp plugin: `index.js` is both `main` and the only published file. It runs local QUnit HTML pages in headless Chromium via Playwright, launching a fresh browser per Vinyl file and processing files sequentially. `4.0.0-rc.2` is published under the `rc` dist-tag; `latest` remains 3.x (PhantomJS).
+Single-file Gulp plugin: `index.js` is both `main` and the only published file. It runs local QUnit HTML pages in headless Chromium via Playwright, launching a fresh browser per Vinyl file and processing files sequentially. Check `package.json` for the checkout version and run `npm view gulp-qunit dist-tags --json` to verify which releases npm currently serves under `rc` and `latest`.
 
 ## Setup and commands
 
 - Requires Node.js `>=22.18.0`. Install with `npm ci --ignore-scripts`, then `npx playwright install chromium --only-shell` (add `--with-deps` on bare Linux CI runners). Missing Chromium causes every browser test to fail.
 - Unlike v3/PhantomJS, no `QT_QPA_PLATFORM` or `OPENSSL_CONF` overrides are needed.
-- `npm test` = `mocha` (no `.mocharc`; loads `test/*.js`, 14 tests). Focused test: `npx mocha test/main.js --grep "<name>"`.
+- `npm test` = `mocha` (loads `test/*.js`). Focused test: `npx mocha test/main.js --grep "<name>"`.
 - `test/main.js` feeds `Vinyl` objects into `qunit()` and asserts on intercepted `process.stdout.write`; `test/browser.js` checks the `viewport` option; `test/exit-code.js` spawns the gulp CLI for exit codes. Fixtures are real HTML pages in `test/fixtures/`; `missing.html` is intentionally absent.
 - `npm run lint` = `eslint index.js gulpfile.js test/*.js` using flat `eslint.config.cjs` (4-space indent, 2-space JSON/YAML). No `--fix`; lint covers tests too.
 - Coverage: `npm run coverage` (`c8 npm test`) and `npm run coveralls` (`c8 --reporter=lcov npm test`).
