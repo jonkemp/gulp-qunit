@@ -7,7 +7,10 @@
   "files": [
     "index.js"
   ],
-  "repository": "jonkemp/gulp-qunit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jonkemp/gulp-qunit.git"
+  },
   "author": "Jonathan Kemp <kempdogg@gmail.com> (http://jonkemp.com/)",
   "engines": {
     "node": ">=22.18.0"
