@@ -23,7 +23,7 @@ describe('gulp-qunit', function() {
         });
         stream.once('end', () => {
             process.stdout.write = out;
-            assert(expected.test(output), output);
+            assert(typeof expected === 'function' ? expected(output) : expected.test(output), output);
             done();
         });
         stream.resume();
@@ -52,7 +52,8 @@ describe('gulp-qunit', function() {
     });
 
     it('handles console.log in test code', done => {
-        checkOutput(done, './test/fixtures/console-log.html', null, summary);
+        checkOutput(done, './test/fixtures/console-log.html', null,
+            output => output.includes('Arbitrary console logging { function _Class() {....} }') && summary.test(output));
     });
 
     for (const key of ['phantomjs-options', 'runner', 'binPath']) {
