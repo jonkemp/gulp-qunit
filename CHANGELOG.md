@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.0.0-rc.2
+
+Adds regression coverage for browser console output containing `{` characters alongside QUnit results, and updates documentation to reference the `4.0.0-rc.2` release candidate. No plugin behavior changes from 4.0.0-rc.1.
+
 ## 4.0.0-rc.1
 
 First release candidate of the Playwright/Chromium-based gulp-qunit. `4.0.0-dev.0` was an unpublished prototype; 3.x remains the current npm release.

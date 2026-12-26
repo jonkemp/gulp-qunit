@@ -1,6 +1,6 @@
 # gulp-qunit 4 release candidate
 
-Run local QUnit HTML pages in headless Chromium through Playwright. Version 4 is published on npm under the `rc` dist-tag (`4.0.0-rc.1`); `latest` still points to 3.0.2, which uses PhantomJS.
+Run local QUnit HTML pages in headless Chromium through Playwright. Version 4 is published on npm under the `rc` dist-tag (`4.0.0-rc.2`); `latest` still points to 3.0.2, which uses PhantomJS.
 
 Try the published release candidate with `npm install --save-dev gulp-qunit@rc` and `npx playwright install chromium --only-shell`.
 
@@ -19,7 +19,7 @@ npm pack
 In a separate Gulp project, install the generated package and the matching Chromium binary.
 
 ```sh
-npm install --save-dev /path/to/gulp-qunit-4.0.0-rc.1.tgz
+npm install --save-dev /path/to/gulp-qunit-4.0.0-rc.2.tgz
 npx playwright install chromium --only-shell
 ```
 
