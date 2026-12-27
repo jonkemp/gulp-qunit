@@ -9,7 +9,7 @@ Single-file Gulp plugin: `index.js` is both `main` and the only published file. 
 - `npm test` = `mocha` (loads `test/*.js`). Focused test: `npx mocha test/main.js --grep "<name>"`.
 - `test/main.js` feeds `Vinyl` objects into `qunit()` and asserts on intercepted `process.stdout.write`; `test/browser.js` checks the `viewport` option; `test/exit-code.js` spawns the gulp CLI for exit codes. Fixtures are real HTML pages in `test/fixtures/`; `missing.html` is intentionally absent.
 - `npm run lint` = `eslint index.js gulpfile.js test/*.js` using flat `eslint.config.cjs` (4-space indent, 2-space JSON/YAML). No `--fix`; lint covers tests too.
-- Coverage: `npm run coverage` (`c8 npm test`) and `npm run coveralls` (`c8 --reporter=lcov npm test`).
+- Run `npm run coverage:gate` for the browser suite and both line checks. Use `npm run coverage` for reporting alone and `npm run test:coverage-gate` for the policy fixtures. See [Coverage](README.md#coverage).
 - `npx gulp qunit:pass` / `npx gulp qunit:fail` are the only gulp tasks; `qunit:fail` intentionally exits 1. There is no `gulp lint` or `gulp test` task.
 
 ## Behavior to preserve
@@ -23,5 +23,5 @@ Single-file Gulp plugin: `index.js` is both `main` and the only published file. 
 
 ## Project conventions
 
-- CI (`.github/workflows/main.yml`, pushes/PRs to `master`): Node `22.18.0`, `22.x`, `24.x`, `26.x`; pinned action SHAs; `npm ci --ignore-scripts`, browser install, lint, test, with Coveralls only on `24.x`.
+- CI (`.github/workflows/main.yml`, pushes/PRs to `master`): Node `22.18.0`, `22.x`, `24.x`, `26.x`; pinned action SHAs; `npm ci --ignore-scripts`, browser install, lint, test, with c8 collecting the suite once on `24.x`.
 - `CONTRIBUTING.md` specifies commit message formats (`Add ...`, `Update ...`, `Fixed #<n> ...`, `[ci-skip]`) and asks for confirmation before significant PRs.

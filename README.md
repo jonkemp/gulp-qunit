@@ -51,3 +51,25 @@ Return the stream to Gulp. Failed assertions, empty suites, timeouts and browser
 ## License
 
 MIT © [Jonathan Kemp](http://jonkemp.com)
+
+## Coverage
+
+Install Chromium as described above before running the browser suite.
+The published plugin in `index.js` has a floor of 48/63 lines, measured
+on `6e6e81a`. The previous 53/68 total included five covered lines of
+Gulp test tooling in `gulpfile.js`. The production baseline is unchanged.
+
+Use Node 24 and a full Git checkout. Run `npm run coverage:gate` to
+collect c8 coverage and check the overall floor plus 80% of changed
+code lines. The changed-line calculation excludes blank lines, comments
+and lines containing only grouping delimiters, commas or semicolons.
+Zero eligible changes shows N/A. Branches, functions and statements are
+reported for context. Use `npm run coverage` for reporting alone and
+`npm run test:coverage-gate` for the policy tests.
+
+CI runs Mocha once per Node version. Node 24 collects coverage and
+publishes a job summary with missed lines. The seven-day artifact contains
+`gate.json`, `coverage-final.json` and `lcov.info` from `coverage/`.
+PRs compare against the merge base, pushes against the previous tip,
+and clean local or manual runs against the first parent. A root commit
+counts all production lines. Local edits compare against HEAD.
