@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Update test devDependency `qunit` to `3.0.0` (#49). Both QUnit 2 (2.24) and QUnit 3 (3.0.0) pages loaded by `DOMContentLoaded` pass the full test suite; update README and AGENTS to document QUnit 2 and 3 support and note QUnit 3's 3-second default `testTimeout`. No plugin code changes.
+
 ## 4.0.0-rc.2
 
 Adds regression coverage for browser console output containing `{` characters alongside QUnit results, and updates documentation to reference the `4.0.0-rc.2` release candidate. No plugin behavior changes from 4.0.0-rc.1.
