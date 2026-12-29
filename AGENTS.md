@@ -17,7 +17,7 @@ Single-file Gulp plugin: `index.js` is both `main` and the only published file. 
 - `qunit(options)` throws `PluginError('gulp-qunit', 'Unsupported PhantomJS option: <name>')` immediately for `phantomjs-options`, `binPath`, and `runner`; tests assert this.
 - `timeout` defaults to `5`, must be a positive finite number (strings rejected), and applies separately to `page.goto` and `waitForFunction` (worst case ~2x).
 - `viewport` is the new window-size option; legacy `page.viewportSize` is accepted as an alias. Other `page` properties are ignored.
-- `addInitScript` hooks `QUnit.log`/`QUnit.done` on `DOMContentLoaded` into `window.__gulpQUnitReport`, so pages must load QUnit 2 by `DOMContentLoaded`. Files are opened from disk with `pathToFileURL`, so generated HTML must be written before starting the Gulp task.
+- `addInitScript` hooks `QUnit.log`/`QUnit.done` on `DOMContentLoaded` into `window.__gulpQUnitReport`, so pages must load QUnit 2 or QUnit 3 by `DOMContentLoaded` (2.24 and 3.0.0 both pass the suite; QUnit 3 enforces its own 3s default `testTimeout` unless the page sets `QUnit.config.testTimeout`). Files are opened from disk with `pathToFileURL`, so generated HTML must be written before starting the Gulp task.
 - Failures include navigation errors, missing `window.QUnit`, `"No assertions ran"` (`total === 0`), and failed assertions. Summary logs `"assertions"` (v3 logged `"tests"`); browser `console` events are forwarded to stdout.
 - Object-mode `Transform`: `file.isNull()` passes through, `file.isStream()` errors, `gulp-qunit.finished` emits `{ passed: boolean }` before `error`/`data`, failed files are not forwarded, and passing files pass downstream unchanged. Gulp tasks must return the stream so `test/exit-code.js` sees exit status 0/1.
 
